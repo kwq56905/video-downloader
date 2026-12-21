@@ -1,0 +1,13 @@
+name = "video-downloader-license"
+main = "worker.js"
+compatibility_date = "2024-12-01"
+
+# Create a KV namespace in Cloudflare dashboard (Storage & Databases > KV),
+# then paste its ID below.
+[[kv_namespaces]]
+binding = "LICENSES"
+id = "PASTE_KV_NAMESPACE_ID_HERE"
+
+# Secrets (set in Cloudflare dashboard > Worker > Settings > Variables):
+#   ADMIN_PASSWORD  - your admin panel password
+#   TOKEN_SECRET    - any long random text
