@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Downloader - Admin Panel</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;color:#17202a}
+  main{max-width:1050px;margin:0 auto;padding:24px 16px 60px}
+  h1{font-size:24px;margin:0 0 4px} .sub{color:#5d6d7e;margin:0 0 20px}
+  .card{background:#fff;border:1px solid #dfe4ea;border-radius:14px;padding:18px;margin-bottom:18px}
+  label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}
+  input,select{width:100%;padding:11px;border:1px solid #cbd3dc;border-radius:10px;font-size:14px}
+  .grid{display:grid;grid-template-columns:1fr 2fr auto;gap:12px;align-items:end}
+  .grid2{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end}
+  @media(max-width:700px){.grid,.grid2{grid-template-columns:1fr}}
+  button{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;background:#e5e8eb}
+  button.primary{background:#1769e0;color:#fff} button.danger{background:#fdecec;color:#b42318}
+  button.small{padding:7px 10px;font-size:12px;margin:2px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #edf0f3;vertical-align:top}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
+  .unused{background:#eef2f6;color:#52606d}.active{background:#e6f4ea;color:#14804a}
+  .revoked,.expired{background:#fdecec;color:#b42318}
+  #newCode{display:none;background:#eaf2ff;border:1px solid #b9d4ff;border-radius:12px;padding:14px;margin-top:14px}
+  #newCode code{font-size:24px;font-weight:700;letter-spacing:1px;display:block;margin:8px 0;word-break:break-all}
+  .muted{color:#687786;font-size:12px} #msg{color:#b42318;min-height:18px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Video Downloader - Admin Panel</h1>
+  <p class="sub">Activation codes banao, plans manage karo. Har code sirf <b>ek device</b> par chalega.</p>
+
+  <section class="card" id="loginCard">
+    <div class="grid2">
+      <div>
+        <label for="apiUrl">License server URL (Cloudflare Worker)</label>
+        <input id="apiUrl" placeholder="https://video-downloader-license.YOURNAME.workers.dev">
+      </div>
+      <div>
+        <label for="password">Admin password</label>
+        <input id="password" type="password" placeholder="Admin password">
+      </div>
+      <button class="primary" id="loginBtn">Login</button>
+    </div>
+    <p id="msg"></p>
+  </section>
+
+  <section class="card" id="createCard" style="display:none">
+    <div class="grid">
+      <div>
+        <label for="plan">Subscription plan</label>
+        <select id="plan">
+          <option value="1day">1 Day Test</option>
+          <option value="6months">6 Months</option>
+          <option value="1year" selected>1 Year</option>
+        </select>
+      </div>
+      <div>
+        <label for="note">Customer name / note (optional)</label>
+        <input id="note" placeholder="e.g. Ali - WhatsApp 03xx">
+      </div>
+      <button class="primary" id="createBtn">Generate code</button>
+    </div>
+    <div id="newCode">
+      <div class="muted">Customer ko ye code bhej do (copy ho gaya hai):</div>
+      <code id="codeText"></code>
+      <button class="small" id="copyBtn">Copy</button>
+    </div>
+  </section>
+
+  <section class="card" id="listCard" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 style="margin:0;font-size:17px">All codes</h2>
+      <button class="small" id="refreshBtn">Refresh</button>
+    </div>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th>Code</th><th>Plan</th><th>Status</th><th>Customer</th><th>Device</th>
+        <th>Activated</th><th>Expires</th><th>Actions</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const planLabel = p => ({'1day':'1 Day Test','6months':'6 Months','1year':'1 Year'}[p] || p);
+const fmt = d => d ? new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '-';
+let apiBase = localStorage.getItem('vd_api_url') || '';
+let adminPassword = sessionStorage.getItem('vd_admin_pw') || '';
+$('apiUrl').value = apiBase;
+if (adminPassword) $('password').value = adminPassword;
+
+async function api(path, body) {
+  const res = await fetch(apiBase.replace(/\/$/,'') + path, {
+    method: body ? 'POST' : 'GET',
+    headers: {'Content-Type':'application/json','Authorization':'Bearer ' + adminPassword},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+
+function escapeHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+async function loadList() {
+  const data = await api('/api/admin/licenses');
+  $('loginCard').style.display = 'none';
+  $('createCard').style.display = '';
+  $('listCard').style.display = '';
+  try {
+    var last = localStorage.getItem('vd_last_code');
+    if (last && !$('codeText').textContent) {
+      $('codeText').textContent = last;
+      $('newCode').style.display = '';
+    }
+  } catch(e) {}
+  $('rows').innerHTML = data.licenses.map(function(lic) {
+    var revokeBtn = lic.status === 'revoked'
+      ? '<button class="small" onclick="act(\'' + lic.id + '\',\'unrevoke\')">Unrevoke</button>'
+      : '<button class="small danger" onclick="act(\'' + lic.id + '\',\'revoke\')">Revoke</button>';
+    return '<tr>'
+      + '<td><b>' + lic.code_prefix + '</b></td>'
+      + '<td>' + planLabel(lic.plan) + '</td>'
+      + '<td><span class="badge ' + lic.status + '">' + lic.status + '</span></td>'
+      + '<td>' + escapeHtml(lic.note || '-') + '</td>'
+      + '<td>' + escapeHtml(lic.device_name || '-') + '<div class="muted">' + (lic.device_id || '') + '</div></td>'
+      + '<td>' + fmt(lic.activated_at) + '</td>'
+      + '<td>' + fmt(lic.expires_at) + '</td>'
+      + '<td>' + revokeBtn
+      + '<button class="small" onclick="act(\'' + lic.id + '\',\'reset_device\')">Reset device</button>'
+      + '<button class="small" onclick="extendLic(\'' + lic.id + '\')">Extend</button>'
+      + '<button class="small danger" onclick="act(\'' + lic.id + '\',\'delete\')">Delete</button>'
+      + '</td></tr>';
+  }).join('') || '<tr><td colspan="8" class="muted">Abhi koi code nahi bana.</td></tr>';
+}
+
+async function act(id, action) {
+  if ((action === 'delete' || action === 'reset_device') && !confirm('Pakka? ' + action)) return;
+  try { await api('/api/admin/action', {id, action}); await loadList(); }
+  catch(e){ alert(e.message); }
+}
+
+async function extendLic(id) {
+  const plan = prompt('Extend kitna? 1day / 6months / 1year', '1year');
+  if (!plan) return;
+  try { await api('/api/admin/action', {id, action:'extend', plan}); await loadList(); }
+  catch(e){ alert(e.message); }
+}
+
+$('loginBtn').onclick = async () => {
+  apiBase = $('apiUrl').value.trim();
+  adminPassword = $('password').value;
+  if (!apiBase) { $('msg').textContent = 'Pehle license server URL daalo.'; return; }
+  localStorage.setItem('vd_api_url', apiBase);
+  sessionStorage.setItem('vd_admin_pw', adminPassword);
+  try { $('msg').textContent = ''; await loadList(); }
+  catch(e){ $('msg').textContent = e.message; }
+};
+$('password').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+
+$('createBtn').onclick = async () => {
+  try {
+    const data = await api('/api/admin/create', {plan: $('plan').value, note: $('note').value});
+    $('codeText').textContent = data.code;
+    $('newCode').style.display = '';
+    try { localStorage.setItem('vd_last_code', data.code); } catch(e) {}
+    try { await navigator.clipboard.writeText(data.code); } catch(e) {}
+    $('newCode').scrollIntoView({behavior:'smooth', block:'center'});
+    $('note').value = '';
+    await loadList();
+  } catch(e){ alert(e.message); }
+};
+$('copyBtn').onclick = () => navigator.clipboard.writeText($('codeText').textContent);
+$('refreshBtn').onclick = () => loadList().catch(e => alert(e.message));
+
+if (apiBase && adminPassword) loadList().catch(() => {});
+</script>
+</body>
+</html>
