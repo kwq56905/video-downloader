@@ -1,1 +1,1 @@
-server_url=https://video-downloader-license.YOURNAME.workers.dev
+server_url=https://video-downloader-license.kwq56905.workers.dev
