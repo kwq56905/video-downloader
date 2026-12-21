@@ -35,10 +35,6 @@
   <section class="card" id="loginCard">
     <div class="grid2">
       <div>
-        <label for="apiUrl">License server URL (Cloudflare Worker)</label>
-        <input id="apiUrl" placeholder="https://video-downloader-license.YOURNAME.workers.dev">
-      </div>
-      <div>
         <label for="password">Admin password</label>
         <input id="password" type="password" placeholder="Admin password">
       </div>
@@ -90,9 +86,9 @@
 const $ = id => document.getElementById(id);
 const planLabel = p => ({'1day':'1 Day Test','6months':'6 Months','1year':'1 Year'}[p] || p);
 const fmt = d => d ? new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '-';
-let apiBase = localStorage.getItem('vd_api_url') || '';
+const SERVER_URL = 'https://video-downloader-license.YOURNAME.workers.dev';
+let apiBase = SERVER_URL;
 let adminPassword = sessionStorage.getItem('vd_admin_pw') || '';
-$('apiUrl').value = apiBase;
 if (adminPassword) $('password').value = adminPassword;
 
 async function api(path, body) {
@@ -154,10 +150,8 @@ async function extendLic(id) {
 }
 
 $('loginBtn').onclick = async () => {
-  apiBase = $('apiUrl').value.trim();
   adminPassword = $('password').value;
-  if (!apiBase) { $('msg').textContent = 'Pehle license server URL daalo.'; return; }
-  localStorage.setItem('vd_api_url', apiBase);
+  if (!adminPassword) { $('msg').textContent = 'Password daalo.'; return; }
   sessionStorage.setItem('vd_admin_pw', adminPassword);
   try { $('msg').textContent = ''; await loadList(); }
   catch(e){ $('msg').textContent = e.message; }
@@ -179,7 +173,7 @@ $('createBtn').onclick = async () => {
 $('copyBtn').onclick = () => navigator.clipboard.writeText($('codeText').textContent);
 $('refreshBtn').onclick = () => loadList().catch(e => alert(e.message));
 
-if (apiBase && adminPassword) loadList().catch(() => {});
+if (adminPassword) loadList().catch(() => {});
 </script>
 </body>
 </html>
