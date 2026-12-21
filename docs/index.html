@@ -66,6 +66,22 @@
     </div>
   </section>
 
+  <section class="card" id="pwCard" style="display:none">
+    <h2 style="margin:0 0 12px;font-size:17px">Admin password change karo</h2>
+    <div class="grid2">
+      <div>
+        <label for="newPassword">Naya password</label>
+        <input id="newPassword" type="password" placeholder="Naya password (kam az kam 6 characters)">
+      </div>
+      <div>
+        <label for="newPassword2">Naya password dobara</label>
+        <input id="newPassword2" type="password" placeholder="Dobara likho">
+      </div>
+      <button class="primary" id="changePwBtn">Change password</button>
+    </div>
+    <p id="pwMsg" class="muted"></p>
+  </section>
+
   <section class="card" id="listCard" style="display:none">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <h2 style="margin:0;font-size:17px">All codes</h2>
@@ -86,7 +102,7 @@
 const $ = id => document.getElementById(id);
 const planLabel = p => ({'1day':'1 Day Test','6months':'6 Months','1year':'1 Year'}[p] || p);
 const fmt = d => d ? new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '-';
-const SERVER_URL = 'https://video-downloader-license.YOURNAME.workers.dev';
+const SERVER_URL = 'https://video-downloader-license.kwq56905.workers.dev';
 let apiBase = SERVER_URL;
 let adminPassword = sessionStorage.getItem('vd_admin_pw') || '';
 if (adminPassword) $('password').value = adminPassword;
@@ -109,6 +125,7 @@ async function loadList() {
   $('loginCard').style.display = 'none';
   $('createCard').style.display = '';
   $('listCard').style.display = '';
+  $('pwCard').style.display = '';
   try {
     var last = localStorage.getItem('vd_last_code');
     if (last && !$('codeText').textContent) {
@@ -169,6 +186,18 @@ $('createBtn').onclick = async () => {
     $('note').value = '';
     await loadList();
   } catch(e){ alert(e.message); }
+};
+$('changePwBtn').onclick = async () => {
+  const a = $('newPassword').value, b = $('newPassword2').value;
+  if (a.length < 6) { $('pwMsg').textContent = 'Password kam az kam 6 characters ka ho.'; return; }
+  if (a !== b) { $('pwMsg').textContent = 'Dono password match nahi kar rahe.'; return; }
+  try {
+    await api('/api/admin/change-password', {new_password: a});
+    adminPassword = a;
+    sessionStorage.setItem('vd_admin_pw', a);
+    $('newPassword').value = ''; $('newPassword2').value = '';
+    $('pwMsg').textContent = 'Password change ho gaya hai. Agli dafa naya password use karna.';
+  } catch(e){ $('pwMsg').textContent = e.message; }
 };
 $('copyBtn').onclick = () => navigator.clipboard.writeText($('codeText').textContent);
 $('refreshBtn').onclick = () => loadList().catch(e => alert(e.message));
