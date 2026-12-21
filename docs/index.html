@@ -138,7 +138,9 @@ async function loadList() {
       ? '<button class="small" onclick="act(\'' + lic.id + '\',\'unrevoke\')">Unrevoke</button>'
       : '<button class="small danger" onclick="act(\'' + lic.id + '\',\'revoke\')">Revoke</button>';
     return '<tr>'
-      + '<td><b>' + lic.code_prefix + '</b></td>'
+      + '<td><b style="word-break:break-all">' + escapeHtml(lic.code || lic.code_prefix) + '</b>'
+      + (lic.code ? '<br><button class="small" onclick="navigator.clipboard.writeText(\'' + lic.code + '\')">Copy</button>' : '<div class="muted">poora code purana hai, naya banao</div>')
+      + '</td>'
       + '<td>' + planLabel(lic.plan) + '</td>'
       + '<td><span class="badge ' + lic.status + '">' + lic.status + '</span></td>'
       + '<td>' + escapeHtml(lic.note || '-') + '</td>'
