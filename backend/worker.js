@@ -111,9 +111,22 @@ async function activateOrValidate(request, env) {
   return json({ ok: true, plan: lic.plan, expires_at: lic.expires_at, token });
 }
 
-function requireAdmin(request, env) {
+async function requireAdmin(request, env) {
   const auth = request.headers.get("Authorization") || "";
-  return auth === "Bearer " + (env.ADMIN_PASSWORD || "");
+  if (!auth.startsWith("Bearer ")) return false;
+  const given = auth.slice(7);
+  const storedHash = await env.LICENSES.get("admin_password_hash");
+  if (storedHash) return (await sha256Hex(given)) === storedHash;
+  return given === (env.ADMIN_PASSWORD || "");
+}
+
+async function adminChangePassword(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const next = String(body.new_password || "");
+  if (next.length < 6)
+    return json({ ok: false, error: "password kam az kam 6 characters ka ho" }, 400);
+  await env.LICENSES.put("admin_password_hash", await sha256Hex(next));
+  return json({ ok: true });
 }
 
 function publicLicense(lic) {
@@ -231,11 +244,12 @@ export default {
         return await activateOrValidate(request, env);
 
       if (url.pathname.startsWith("/api/admin/")) {
-        if (!requireAdmin(request, env))
+        if (!(await requireAdmin(request, env)))
           return json({ ok: false, error: "wrong admin password" }, 401);
         if (url.pathname === "/api/admin/licenses") return await adminList(env);
         if (url.pathname === "/api/admin/create") return await adminCreate(request, env);
         if (url.pathname === "/api/admin/action") return await adminAction(request, env);
+        if (url.pathname === "/api/admin/change-password") return await adminChangePassword(request, env);
       }
 
       if (url.pathname === "/")
