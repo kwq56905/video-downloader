@@ -136,6 +136,7 @@ function publicLicense(lic) {
   return {
     id: lic.id,
     code_prefix: lic.code_prefix,
+    code: lic.code || null,
     plan: lic.plan,
     note: lic.note,
     status,
@@ -168,6 +169,7 @@ async function adminCreate(request, env) {
     id: randomId(),
     code_hash: await sha256Hex(code),
     code_prefix: code.slice(0, 9) + "…",
+    code,
     plan: body.plan,
     note: String(body.note || "").trim(),
     status: "unused",
