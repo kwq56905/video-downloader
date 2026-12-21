@@ -3,208 +3,852 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Video Downloader - Admin Panel</title>
+<title>Video Downloader — Admin Panel</title>
 <style>
-  *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f6f9;color:#17202a}
-  main{max-width:1050px;margin:0 auto;padding:24px 16px 60px}
-  h1{font-size:24px;margin:0 0 4px} .sub{color:#5d6d7e;margin:0 0 20px}
-  .card{background:#fff;border:1px solid #dfe4ea;border-radius:14px;padding:18px;margin-bottom:18px}
-  label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}
-  input,select{width:100%;padding:11px;border:1px solid #cbd3dc;border-radius:10px;font-size:14px}
-  .grid{display:grid;grid-template-columns:1fr 2fr auto;gap:12px;align-items:end}
-  .grid2{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end}
-  @media(max-width:700px){.grid,.grid2{grid-template-columns:1fr}}
-  button{border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer;background:#e5e8eb}
-  button.primary{background:#1769e0;color:#fff} button.danger{background:#fdecec;color:#b42318}
-  button.small{padding:7px 10px;font-size:12px;margin:2px}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #edf0f3;vertical-align:top}
-  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}
-  .unused{background:#eef2f6;color:#52606d}.active{background:#e6f4ea;color:#14804a}
-  .revoked,.expired{background:#fdecec;color:#b42318}
-  #newCode{display:none;background:#eaf2ff;border:1px solid #b9d4ff;border-radius:12px;padding:14px;margin-top:14px}
-  #newCode code{font-size:24px;font-weight:700;letter-spacing:1px;display:block;margin:8px 0;word-break:break-all}
-  .muted{color:#687786;font-size:12px} #msg{color:#b42318;min-height:18px}
+  :root{
+    --bg:#0a1120; --bg2:#0d1628; --card:#111c31; --card2:#152239;
+    --border:#1e2c47; --border2:#2a3c5e;
+    --text:#e8eef7; --muted:#8fa3bf; --faint:#647b9c;
+    --green:#22c55e; --green2:#16a34a; --green-soft:rgba(34,197,94,.13);
+    --blue:#38bdf8; --amber:#f59e0b; --red:#f87171; --red-soft:rgba(248,113,113,.12);
+    --radius:16px; --shadow:0 10px 30px rgba(0,0,0,.35);
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--text); min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(34,197,94,.10), transparent 60%),
+      radial-gradient(800px 500px at -10% 0%, rgba(56,189,248,.10), transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg));
+  }
+  button{font:inherit; cursor:pointer}
+  button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible{
+    outline:2px solid var(--green); outline-offset:2px;
+  }
+  .hidden{display:none !important}
+  .muted{color:var(--muted)} .small{font-size:12px}
+
+  /* ---------- Login ---------- */
+  .login-wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px}
+  .login-card{
+    width:100%; max-width:400px; background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--border); border-radius:20px; box-shadow:var(--shadow);
+    padding:34px 30px 28px; text-align:center;
+  }
+  .logo-mark{display:flex; justify-content:center; margin-bottom:14px}
+  .login-card h1{font-size:22px; margin:0 0 4px; letter-spacing:.2px}
+  .login-card .sub{color:var(--muted); font-size:13px; margin:0 0 24px; line-height:1.5}
+  .field{text-align:left; margin-bottom:14px}
+  label{font-size:12px; font-weight:700; letter-spacing:.4px; text-transform:uppercase;
+    color:var(--muted); display:block; margin-bottom:7px}
+  .input-wrap{position:relative}
+  input[type="text"],input[type="password"],input[type="search"],select{
+    width:100%; padding:12px 14px; font-size:15px; color:var(--text);
+    background:#0b1526; border:1px solid var(--border2); border-radius:12px;
+  }
+  input::placeholder{color:var(--faint)}
+  input:focus,select:focus{border-color:var(--green); outline:none;
+    box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+  .toggle-pw{
+    position:absolute; right:6px; top:50%; transform:translateY(-50%);
+    background:transparent; border:0; color:var(--muted); font-size:12px; font-weight:700;
+    padding:7px 10px; border-radius:8px;
+  }
+  .toggle-pw:hover{color:var(--text); background:rgba(255,255,255,.06)}
+  .btn{
+    border:1px solid var(--border2); background:var(--card2); color:var(--text);
+    border-radius:12px; padding:11px 18px; font-weight:700; font-size:14px;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    transition:background .15s, border-color .15s, transform .05s;
+  }
+  .btn:hover{background:#1a2a47}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.55; cursor:not-allowed}
+  .btn-primary{background:linear-gradient(180deg,#2bd46a,var(--green2)); border-color:#1da851; color:#04150a}
+  .btn-primary:hover{background:linear-gradient(180deg,#34e075,#1cb354)}
+  .btn-danger{background:var(--red-soft); border-color:rgba(248,113,113,.4); color:var(--red)}
+  .btn-danger:hover{background:rgba(248,113,113,.2)}
+  .btn-block{width:100%; padding:13px; font-size:15px}
+  .error-box{
+    display:none; text-align:left; background:var(--red-soft); color:#fca5a5;
+    border:1px solid rgba(248,113,113,.35); border-radius:12px;
+    padding:11px 14px; font-size:13px; margin-bottom:14px; line-height:1.45;
+  }
+  .spinner{
+    width:16px; height:16px; border-radius:50%; flex:none;
+    border:2px solid rgba(0,0,0,.25); border-top-color:currentColor;
+    animation:spin .7s linear infinite;
+  }
+  .spinner.light{border-color:rgba(255,255,255,.25); border-top-color:#fff}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- Dashboard ---------- */
+  .wrap{max-width:1180px; margin:0 auto; padding:22px 18px 64px}
+  header.top{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    padding:6px 2px 20px;
+  }
+  header.top .brand{display:flex; align-items:center; gap:12px; margin-right:auto}
+  header.top h1{font-size:20px; margin:0; line-height:1.2}
+  header.top .brand-sub{color:var(--muted); font-size:12px; margin-top:2px}
+  .server-pill{
+    display:inline-flex; align-items:center; gap:8px; font-size:12px; font-weight:700;
+    color:var(--muted); background:var(--card); border:1px solid var(--border);
+    padding:8px 13px; border-radius:999px;
+  }
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--amber); flex:none}
+  .dot.ok{background:var(--green); box-shadow:0 0 0 4px rgba(34,197,94,.18)}
+  .dot.bad{background:var(--red); box-shadow:0 0 0 4px rgba(248,113,113,.18)}
+
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:16px}
+  .stat{
+    background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px 18px; box-shadow:var(--shadow);
+  }
+  .stat .num{font-size:28px; font-weight:800; line-height:1}
+  .stat .lbl{color:var(--muted); font-size:12px; font-weight:700;
+    text-transform:uppercase; letter-spacing:.5px; margin-top:7px}
+  .stat.green .num{color:var(--green)} .stat.blue .num{color:var(--blue)}
+  .stat.amber .num{color:var(--amber)} .stat.red .num{color:var(--red)}
+
+  .card{
+    background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:20px; margin-bottom:16px;
+  }
+  .card h2{font-size:16px; margin:0}
+  .card-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px}
+  .card-head .hint{color:var(--muted); font-size:12px}
+  .card-head .spacer{margin-left:auto}
+
+  /* Plan cards */
+  .plans{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:14px}
+  .plan{
+    text-align:left; background:#0b1526; border:2px solid var(--border);
+    border-radius:14px; padding:16px; color:var(--text); width:100%;
+    transition:border-color .15s, background .15s;
+  }
+  .plan:hover{border-color:var(--border2)}
+  .plan[aria-checked="true"]{border-color:var(--green); background:var(--green-soft)}
+  .plan .p-name{font-size:16px; font-weight:800}
+  .plan .p-desc{color:var(--muted); font-size:12px; margin-top:4px; line-height:1.45}
+  .plan .p-check{float:right; width:20px; height:20px; border-radius:50%;
+    border:2px solid var(--border2); display:inline-flex; align-items:center;
+    justify-content:center; font-size:12px; color:#04150a}
+  .plan[aria-checked="true"] .p-check{background:var(--green); border-color:var(--green)}
+  .gen-row{display:grid; grid-template-columns:1fr auto; gap:12px; align-items:end}
+  .gen-row .field{margin:0}
+
+  .new-code{
+    display:none; margin-top:16px; border:1px solid rgba(34,197,94,.45);
+    background:var(--green-soft); border-radius:14px; padding:16px 18px;
+  }
+  .new-code .nc-label{font-size:12px; font-weight:700; text-transform:uppercase;
+    letter-spacing:.5px; color:var(--green)}
+  .new-code .nc-row{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:8px}
+  .new-code code{
+    font-family:var(--mono); font-size:clamp(18px,4.5vw,26px); font-weight:700;
+    letter-spacing:1px; word-break:break-all; margin-right:auto;
+  }
+
+  /* Table */
+  .toolbar{display:grid; grid-template-columns:1fr 190px; gap:12px; margin-bottom:14px}
+  .table-scroll{overflow-x:auto; margin:0 -20px; padding:0 20px}
+  table{width:100%; border-collapse:collapse; font-size:13px; min-width:860px}
+  th{
+    text-align:left; color:var(--faint); font-size:11px; text-transform:uppercase;
+    letter-spacing:.6px; padding:10px 10px; border-bottom:1px solid var(--border);
+    white-space:nowrap;
+  }
+  td{padding:13px 10px; border-bottom:1px solid rgba(30,44,71,.65); vertical-align:top}
+  tbody tr:hover{background:rgba(255,255,255,.025)}
+  .code-cell{font-family:var(--mono); font-weight:700; font-size:13px; word-break:break-all}
+  .copy-btn{
+    background:transparent; border:1px solid var(--border2); color:var(--muted);
+    border-radius:8px; padding:4px 9px; font-size:11px; font-weight:700; margin-top:6px;
+  }
+  .copy-btn:hover{color:var(--green); border-color:var(--green)}
+  .badge{display:inline-block; padding:3px 10px; border-radius:999px;
+    font-size:11px; font-weight:800; letter-spacing:.3px; white-space:nowrap}
+  .badge.active{background:var(--green-soft); color:var(--green)}
+  .badge.unused{background:rgba(56,189,248,.13); color:var(--blue)}
+  .badge.revoked,.badge.expired{background:var(--red-soft); color:var(--red)}
+  .badge.plan-badge{background:rgba(245,158,11,.13); color:var(--amber)}
+  .days-left{color:var(--faint); font-size:11px; margin-top:3px; white-space:nowrap}
+  .days-left.soon{color:var(--amber); font-weight:700}
+  .actions{display:flex; flex-wrap:wrap; gap:6px; min-width:190px}
+  .act-btn{
+    background:#0b1526; border:1px solid var(--border2); color:var(--text);
+    border-radius:9px; padding:6px 10px; font-size:12px; font-weight:700;
+  }
+  .act-btn:hover{border-color:var(--green); color:var(--green)}
+  .act-btn.danger:hover{border-color:var(--red); color:var(--red)}
+  .act-btn:disabled{opacity:.5; cursor:not-allowed}
+  .empty{padding:42px 16px; text-align:center; color:var(--muted)}
+  .empty .big{font-size:30px; margin-bottom:8px}
+  .skeleton{padding:14px 10px}
+  .skl{height:14px; border-radius:7px; margin:12px 0;
+    background:linear-gradient(90deg,#16233c 25%,#1d2f4f 50%,#16233c 75%);
+    background-size:200% 100%; animation:skl 1.2s infinite linear}
+  @keyframes skl{to{background-position:-200% 0}}
+
+  /* Settings */
+  details.settings summary{
+    cursor:pointer; font-size:16px; font-weight:700; list-style:none;
+    display:flex; align-items:center; gap:10px;
+  }
+  details.settings summary::-webkit-details-marker{display:none}
+  details.settings summary .chev{margin-left:auto; color:var(--muted); transition:transform .2s}
+  details.settings[open] summary .chev{transform:rotate(180deg)}
+  .pw-grid{display:grid; grid-template-columns:1fr 1fr auto; gap:12px; align-items:end; margin-top:16px}
+  .pw-grid .field{margin:0}
+  .feedback{font-size:13px; margin-top:12px; min-height:18px}
+  .feedback.ok{color:var(--green)} .feedback.err{color:var(--red)}
+
+  /* Modal + toast */
+  .modal-back{
+    position:fixed; inset:0; background:rgba(4,8,16,.72); z-index:50;
+    display:none; align-items:center; justify-content:center; padding:18px;
+  }
+  .modal-back.open{display:flex}
+  .modal{
+    width:100%; max-width:420px; background:linear-gradient(180deg,var(--card2),var(--card));
+    border:1px solid var(--border2); border-radius:18px; box-shadow:var(--shadow); padding:24px;
+  }
+  .modal h3{margin:0 0 8px; font-size:17px}
+  .modal p{color:var(--muted); font-size:14px; line-height:1.55; margin:0 0 18px}
+  .modal .row{display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap}
+  .extend-plans{display:grid; gap:9px; margin-bottom:18px}
+  #toasts{position:fixed; right:16px; bottom:16px; z-index:60;
+    display:flex; flex-direction:column; gap:9px; max-width:min(360px,calc(100vw - 32px))}
+  .toast{
+    background:#16263f; border:1px solid var(--border2); color:var(--text);
+    border-left:4px solid var(--green); border-radius:12px; padding:12px 15px;
+    font-size:13px; font-weight:600; box-shadow:var(--shadow); line-height:1.45;
+    animation:toast-in .25s ease;
+  }
+  .toast.err{border-left-color:var(--red)}
+  @keyframes toast-in{from{opacity:0; transform:translateY(8px)} to{opacity:1}}
+
+  @media (max-width:760px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .plans{grid-template-columns:1fr}
+    .gen-row,.toolbar,.pw-grid{grid-template-columns:1fr}
+    .wrap{padding:16px 12px 48px}
+    .card{padding:16px}
+    .table-scroll{margin:0 -16px; padding:0 16px}
+    header.top h1{font-size:18px}
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Video Downloader - Admin Panel</h1>
-  <p class="sub">Activation codes banao, plans manage karo. Har code sirf <b>ek device</b> par chalega.</p>
 
-  <section class="card" id="loginCard">
-    <div class="grid2">
-      <div>
-        <label for="password">Admin password</label>
-        <input id="password" type="password" placeholder="Admin password">
-      </div>
-      <button class="primary" id="loginBtn">Login</button>
+<!-- ===================== LOGIN ===================== -->
+<div class="login-wrap" id="loginView">
+  <section class="login-card" aria-labelledby="loginTitle">
+    <div class="logo-mark" aria-hidden="true">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <circle cx="28" cy="32" r="20" fill="#0e2a4a" stroke="#38bdf8" stroke-width="2.5"/>
+        <ellipse cx="28" cy="32" rx="9" ry="20" stroke="#38bdf8" stroke-width="1.6" fill="none"/>
+        <path d="M8.5 25h39M8.5 39h39" stroke="#38bdf8" stroke-width="1.6"/>
+        <path d="M44 14a22 22 0 1 1-6 32" stroke="#22c55e" stroke-width="4.5"
+              stroke-linecap="round" fill="none"/>
+        <path d="M50 6v11H39" stroke="#22c55e" stroke-width="4.5"
+              stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
     </div>
-    <p id="msg"></p>
+    <h1 id="loginTitle">Video Downloader</h1>
+    <p class="sub">Admin Panel<br>Password daalo aur login karo.</p>
+    <div class="error-box" id="loginError" role="alert"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label for="password">Admin password</label>
+        <div class="input-wrap">
+          <input id="password" type="password" placeholder="Admin password"
+                 autocomplete="current-password">
+          <button type="button" class="toggle-pw" id="togglePw"
+                  aria-label="Password dikhao ya chhupao">Show</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" id="loginBtn">Login</button>
+    </form>
+  </section>
+</div>
+
+<!-- ===================== DASHBOARD ===================== -->
+<div class="wrap hidden" id="dashView">
+  <header class="top">
+    <div class="brand">
+      <svg width="42" height="42" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="28" cy="32" r="20" fill="#0e2a4a" stroke="#38bdf8" stroke-width="2.5"/>
+        <ellipse cx="28" cy="32" rx="9" ry="20" stroke="#38bdf8" stroke-width="1.6" fill="none"/>
+        <path d="M8.5 25h39M8.5 39h39" stroke="#38bdf8" stroke-width="1.6"/>
+        <path d="M44 14a22 22 0 1 1-6 32" stroke="#22c55e" stroke-width="4.5"
+              stroke-linecap="round" fill="none"/>
+        <path d="M50 6v11H39" stroke="#22c55e" stroke-width="4.5"
+              stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>
+      <div>
+        <h1>Video Downloader — Admin Panel</h1>
+        <div class="brand-sub">Activation codes banao, plans manage karo. Har code sirf ek device par chalega.</div>
+      </div>
+    </div>
+    <span class="server-pill" id="serverPill" title="License server status">
+      <span class="dot" id="serverDot"></span><span id="serverText">Server check…</span>
+    </span>
+    <button type="button" class="btn" id="refreshBtn">⟳ Refresh</button>
+    <button type="button" class="btn" id="logoutBtn">Logout</button>
+  </header>
+
+  <!-- Stats -->
+  <section class="stats" aria-label="Code statistics">
+    <div class="stat blue"><div class="num" id="statTotal">–</div><div class="lbl">Total codes</div></div>
+    <div class="stat green"><div class="num" id="statActive">–</div><div class="lbl">Active</div></div>
+    <div class="stat amber"><div class="num" id="statUnused">–</div><div class="lbl">Unused</div></div>
+    <div class="stat red"><div class="num" id="statBad">–</div><div class="lbl">Expired / Revoked</div></div>
   </section>
 
-  <section class="card" id="createCard" style="display:none">
-    <div class="grid">
+  <!-- Generate -->
+  <section class="card" aria-labelledby="genTitle">
+    <div class="card-head">
+      <h2 id="genTitle">Naya code banao</h2>
+      <span class="hint">Plan select karo, customer ka naam likho (optional), Generate dabao.</span>
+    </div>
+    <div class="plans" role="radiogroup" aria-label="Subscription plan" id="planGroup">
+      <button type="button" class="plan" role="radio" aria-checked="false" data-plan="1day">
+        <span class="p-check" aria-hidden="true">✓</span>
+        <span class="p-name">1 Day Test</span>
+        <div class="p-desc">Ek din ka trial — customer ko test karne ke liye.</div>
+      </button>
+      <button type="button" class="plan" role="radio" aria-checked="false" data-plan="6months">
+        <span class="p-check" aria-hidden="true">✓</span>
+        <span class="p-name">6 Months</span>
+        <div class="p-desc">Chhe mahine ki subscription, ek PC ke liye.</div>
+      </button>
+      <button type="button" class="plan" role="radio" aria-checked="true" data-plan="1year">
+        <span class="p-check" aria-hidden="true">✓</span>
+        <span class="p-name">1 Year</span>
+        <div class="p-desc">Poora saal — sab se best value wala plan.</div>
+      </button>
+    </div>
+    <div class="gen-row">
+      <div class="field">
+        <label for="note">Customer name / note (optional)</label>
+        <input id="note" type="text" placeholder="e.g. Ali — WhatsApp 03xx">
+      </div>
+      <button type="button" class="btn btn-primary" id="createBtn"
+              style="padding:13px 26px; font-size:15px">Generate code</button>
+    </div>
+    <div class="new-code" id="newCode" role="status">
+      <div class="nc-label">✓ Code ban gaya — customer ko ye bhej do</div>
+      <div class="nc-row">
+        <code id="codeText"></code>
+        <button type="button" class="btn btn-primary" id="copyBtn">Copy code</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Codes table -->
+  <section class="card" aria-labelledby="listTitle">
+    <div class="card-head">
+      <h2 id="listTitle">All codes</h2>
+      <span class="hint" id="listCount"></span>
+    </div>
+    <div class="toolbar">
       <div>
-        <label for="plan">Subscription plan</label>
-        <select id="plan">
-          <option value="1day">1 Day Test</option>
-          <option value="6months">6 Months</option>
-          <option value="1year" selected>1 Year</option>
+        <label for="search">Search</label>
+        <input id="search" type="search" placeholder="Code, customer ya device search karo…">
+      </div>
+      <div>
+        <label for="statusFilter">Status filter</label>
+        <select id="statusFilter">
+          <option value="">Sab status</option>
+          <option value="active">Active</option>
+          <option value="unused">Unused</option>
+          <option value="expired">Expired</option>
+          <option value="revoked">Revoked</option>
         </select>
       </div>
-      <div>
-        <label for="note">Customer name / note (optional)</label>
-        <input id="note" placeholder="e.g. Ali - WhatsApp 03xx">
-      </div>
-      <button class="primary" id="createBtn">Generate code</button>
     </div>
-    <div id="newCode">
-      <div class="muted">Customer ko ye code bhej do (copy ho gaya hai):</div>
-      <code id="codeText"></code>
-      <button class="small" id="copyBtn">Copy</button>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th><th>Plan</th><th>Status</th><th>Customer</th><th>Device</th>
+            <th>Activated</th><th>Expires</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="skeleton hidden" id="listLoading" aria-hidden="true">
+        <div class="skl"></div><div class="skl"></div><div class="skl"></div>
+      </div>
+      <div class="empty hidden" id="listEmpty">
+        <div class="big" aria-hidden="true">🔑</div>
+        <div id="emptyText">Abhi koi code nahi bana. Upar se pehla code generate karo.</div>
+      </div>
     </div>
   </section>
 
-  <section class="card" id="pwCard" style="display:none">
-    <h2 style="margin:0 0 12px;font-size:17px">Admin password change karo</h2>
-    <div class="grid2">
-      <div>
-        <label for="newPassword">Naya password</label>
-        <input id="newPassword" type="password" placeholder="Naya password (kam az kam 6 characters)">
-      </div>
-      <div>
-        <label for="newPassword2">Naya password dobara</label>
-        <input id="newPassword2" type="password" placeholder="Dobara likho">
-      </div>
-      <button class="primary" id="changePwBtn">Change password</button>
-    </div>
-    <p id="pwMsg" class="muted"></p>
+  <!-- Settings / change password -->
+  <section class="card">
+    <details class="settings" id="pwDetails">
+      <summary>⚙ Settings — Admin password change karo <span class="chev" aria-hidden="true">▾</span></summary>
+      <form id="pwForm">
+        <div class="pw-grid">
+          <div class="field">
+            <label for="newPassword">Naya password</label>
+            <input id="newPassword" type="password" autocomplete="new-password"
+                   placeholder="Kam az kam 6 characters">
+          </div>
+          <div class="field">
+            <label for="newPassword2">Naya password dobara</label>
+            <input id="newPassword2" type="password" autocomplete="new-password"
+                   placeholder="Dobara likho">
+          </div>
+          <button type="submit" class="btn btn-primary" id="changePwBtn">Change password</button>
+        </div>
+        <div class="feedback" id="pwMsg" role="status"></div>
+      </form>
+    </details>
   </section>
+</div>
 
-  <section class="card" id="listCard" style="display:none">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="margin:0;font-size:17px">All codes</h2>
-      <button class="small" id="refreshBtn">Refresh</button>
+<!-- Confirm / extend modal -->
+<div class="modal-back" id="modalBack">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <p id="modalText"></p>
+    <div class="extend-plans hidden" id="extendPlans" role="radiogroup" aria-label="Extend plan">
+      <button type="button" class="plan" role="radio" aria-checked="false" data-extend="1day">
+        <span class="p-check" aria-hidden="true">✓</span><span class="p-name">+ 1 Day</span>
+      </button>
+      <button type="button" class="plan" role="radio" aria-checked="false" data-extend="6months">
+        <span class="p-check" aria-hidden="true">✓</span><span class="p-name">+ 6 Months</span>
+      </button>
+      <button type="button" class="plan" role="radio" aria-checked="true" data-extend="1year">
+        <span class="p-check" aria-hidden="true">✓</span><span class="p-name">+ 1 Year</span>
+      </button>
     </div>
-    <div style="overflow-x:auto">
-    <table>
-      <thead><tr>
-        <th>Code</th><th>Plan</th><th>Status</th><th>Customer</th><th>Device</th>
-        <th>Activated</th><th>Expires</th><th>Actions</th>
-      </tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
+    <div class="row">
+      <button type="button" class="btn" id="modalCancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="modalOk">Pakka, kar do</button>
     </div>
-  </section>
-</main>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
 <script>
 const $ = id => document.getElementById(id);
-const planLabel = p => ({'1day':'1 Day Test','6months':'6 Months','1year':'1 Year'}[p] || p);
-const fmt = d => d ? new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) : '-';
 const SERVER_URL = 'https://video-downloader-license.kwq56905.workers.dev';
-let apiBase = SERVER_URL;
 let adminPassword = sessionStorage.getItem('vd_admin_pw') || '';
-if (adminPassword) $('password').value = adminPassword;
+let licenses = [];
+let selectedPlan = '1year';
+let extendPlan = '1year';
+let modalResolve = null;
 
-async function api(path, body) {
-  const res = await fetch(apiBase.replace(/\/$/,'') + path, {
-    method: body ? 'POST' : 'GET',
-    headers: {'Content-Type':'application/json','Authorization':'Bearer ' + adminPassword},
-    body: body ? JSON.stringify(body) : undefined
-  });
+const planLabel = p => ({'1day':'1 Day Test','6months':'6 Months','1year':'1 Year'}[p] || p || '-');
+const fmt = d => d ? new Date(d).toLocaleDateString('en-GB',
+  {day:'2-digit', month:'short', year:'numeric'}) : '-';
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = (s === null || s === undefined) ? '' : String(s);
+  return d.innerHTML;
+}
+
+/* ---------- Toast ---------- */
+function toast(msg, isError){
+  const t = document.createElement('div');
+  t.className = 'toast' + (isError ? ' err' : '');
+  t.textContent = msg;
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 4200);
+}
+
+/* ---------- API ---------- */
+async function api(path, body){
+  let res;
+  try{
+    res = await fetch(SERVER_URL + path, {
+      method: body ? 'POST' : 'GET',
+      headers: {'Content-Type':'application/json',
+                'Authorization':'Bearer ' + adminPassword},
+      body: body ? JSON.stringify(body) : undefined
+    });
+  }catch(e){
+    throw new Error('Server se connect nahi ho saka. Internet check karke dobara try karo.');
+  }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+  if(!res.ok || data.ok === false){
+    if(res.status === 401 || /password/i.test(data.error || ''))
+      throw new Error('Password ghalat hai. Sahi admin password daalo.');
+    throw new Error(data.error || ('Server error (HTTP ' + res.status + ')'));
+  }
   return data;
 }
 
-function escapeHtml(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
-
-async function loadList() {
-  const data = await api('/api/admin/licenses');
-  $('loginCard').style.display = 'none';
-  $('createCard').style.display = '';
-  $('listCard').style.display = '';
-  $('pwCard').style.display = '';
-  try {
-    var last = localStorage.getItem('vd_last_code');
-    if (last && !$('codeText').textContent) {
-      $('codeText').textContent = last;
-      $('newCode').style.display = '';
-    }
-  } catch(e) {}
-  $('rows').innerHTML = data.licenses.map(function(lic) {
-    var revokeBtn = lic.status === 'revoked'
-      ? '<button class="small" onclick="act(\'' + lic.id + '\',\'unrevoke\')">Unrevoke</button>'
-      : '<button class="small danger" onclick="act(\'' + lic.id + '\',\'revoke\')">Revoke</button>';
-    return '<tr>'
-      + '<td><b style="word-break:break-all">' + escapeHtml(lic.code || lic.code_prefix) + '</b>'
-      + (lic.code ? '<br><button class="small" onclick="navigator.clipboard.writeText(\'' + lic.code + '\')">Copy</button>' : '<div class="muted">poora code purana hai, naya banao</div>')
-      + '</td>'
-      + '<td>' + planLabel(lic.plan) + '</td>'
-      + '<td><span class="badge ' + lic.status + '">' + lic.status + '</span></td>'
-      + '<td>' + escapeHtml(lic.note || '-') + '</td>'
-      + '<td>' + escapeHtml(lic.device_name || '-') + '<div class="muted">' + (lic.device_id || '') + '</div></td>'
-      + '<td>' + fmt(lic.activated_at) + '</td>'
-      + '<td>' + fmt(lic.expires_at) + '</td>'
-      + '<td>' + revokeBtn
-      + '<button class="small" onclick="act(\'' + lic.id + '\',\'reset_device\')">Reset device</button>'
-      + '<button class="small" onclick="extendLic(\'' + lic.id + '\')">Extend</button>'
-      + '<button class="small danger" onclick="act(\'' + lic.id + '\',\'delete\')">Delete</button>'
-      + '</td></tr>';
-  }).join('') || '<tr><td colspan="8" class="muted">Abhi koi code nahi bana.</td></tr>';
+async function pingServer(){
+  const dot = $('serverDot'), txt = $('serverText');
+  try{
+    const res = await fetch(SERVER_URL + '/');
+    const data = await res.json().catch(() => ({}));
+    if(res.ok && data.ok){ dot.className = 'dot ok'; txt.textContent = 'Server online'; }
+    else { dot.className = 'dot bad'; txt.textContent = 'Server problem'; }
+  }catch(e){
+    dot.className = 'dot bad'; txt.textContent = 'Server offline';
+  }
 }
 
-async function act(id, action) {
-  if ((action === 'delete' || action === 'reset_device') && !confirm('Pakka? ' + action)) return;
-  try { await api('/api/admin/action', {id, action}); await loadList(); }
-  catch(e){ alert(e.message); }
+/* ---------- Views ---------- */
+function showDashboard(){
+  $('loginView').classList.add('hidden');
+  $('dashView').classList.remove('hidden');
+  pingServer();
+}
+function showLogin(){
+  $('dashView').classList.add('hidden');
+  $('loginView').classList.remove('hidden');
 }
 
-async function extendLic(id) {
-  const plan = prompt('Extend kitna? 1day / 6months / 1year', '1year');
-  if (!plan) return;
-  try { await api('/api/admin/action', {id, action:'extend', plan}); await loadList(); }
-  catch(e){ alert(e.message); }
+/* ---------- Stats + table ---------- */
+function daysLeftHint(lic){
+  if(!lic.expires_at) return '';
+  const ms = Date.parse(lic.expires_at) - Date.now();
+  const days = Math.ceil(ms / 86400000);
+  if(lic.status === 'expired' || days < 0)
+    return '<div class="days-left">expire ho gaya</div>';
+  if(days === 0) return '<div class="days-left soon">aaj expire hoga</div>';
+  const cls = days <= 7 ? 'days-left soon' : 'days-left';
+  return '<div class="' + cls + '">' + days + ' din baqi</div>';
 }
 
-$('loginBtn').onclick = async () => {
-  adminPassword = $('password').value;
-  if (!adminPassword) { $('msg').textContent = 'Password daalo.'; return; }
-  sessionStorage.setItem('vd_admin_pw', adminPassword);
-  try { $('msg').textContent = ''; await loadList(); }
-  catch(e){ $('msg').textContent = e.message; }
+function renderStats(){
+  $('statTotal').textContent = licenses.length;
+  $('statActive').textContent = licenses.filter(l => l.status === 'active').length;
+  $('statUnused').textContent = licenses.filter(l => l.status === 'unused').length;
+  $('statBad').textContent =
+    licenses.filter(l => l.status === 'expired' || l.status === 'revoked').length;
+}
+
+function renderTable(){
+  const q = $('search').value.trim().toLowerCase();
+  const sf = $('statusFilter').value;
+  const rows = licenses.filter(lic => {
+    if(sf && lic.status !== sf) return false;
+    if(!q) return true;
+    const hay = [lic.code, lic.code_prefix, lic.note, lic.device_name,
+                 lic.device_id, planLabel(lic.plan)]
+      .join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
+  $('listCount').textContent = licenses.length
+    ? '(' + rows.length + ' / ' + licenses.length + ' codes)' : '';
+  $('listEmpty').classList.toggle('hidden', rows.length > 0);
+  if(!rows.length){
+    $('emptyText').textContent = licenses.length
+      ? 'Is search/filter par koi code nahi mila.'
+      : 'Abhi koi code nahi bana. Upar se pehla code generate karo.';
+  }
+
+  $('rows').innerHTML = rows.map(lic => {
+    const full = lic.code || '';
+    const codeCell = '<div class="code-cell">' +
+        escapeHtml(full || lic.code_prefix || '-') + '</div>' +
+      (full
+        ? '<button type="button" class="copy-btn" data-copy="' +
+          escapeHtml(full) + '">⧉ Copy</button>'
+        : '<div class="muted small">poora code purana hai, naya banao</div>');
+    const revokeBtn = lic.status === 'revoked'
+      ? '<button type="button" class="act-btn" data-act="unrevoke" data-id="' +
+        escapeHtml(lic.id) + '">Unrevoke</button>'
+      : '<button type="button" class="act-btn danger" data-act="revoke" data-id="' +
+        escapeHtml(lic.id) + '">Revoke</button>';
+    return '<tr>' +
+      '<td>' + codeCell + '</td>' +
+      '<td><span class="badge plan-badge">' + escapeHtml(planLabel(lic.plan)) + '</span></td>' +
+      '<td><span class="badge ' + escapeHtml(lic.status) + '">' +
+        escapeHtml(lic.status) + '</span></td>' +
+      '<td>' + escapeHtml(lic.note || '-') + '</td>' +
+      '<td>' + escapeHtml(lic.device_name || '-') +
+        (lic.device_id
+          ? '<div class="muted small">' + escapeHtml(lic.device_id) + '</div>' : '') +
+        '</td>' +
+      '<td>' + fmt(lic.activated_at) + '</td>' +
+      '<td>' + fmt(lic.expires_at) + daysLeftHint(lic) + '</td>' +
+      '<td><div class="actions">' + revokeBtn +
+        '<button type="button" class="act-btn" data-act="reset_device" data-id="' +
+          escapeHtml(lic.id) + '">Reset device</button>' +
+        '<button type="button" class="act-btn" data-act="extend" data-id="' +
+          escapeHtml(lic.id) + '">Extend</button>' +
+        '<button type="button" class="act-btn danger" data-act="delete" data-id="' +
+          escapeHtml(lic.id) + '">Delete</button>' +
+      '</div></td></tr>';
+  }).join('');
+}
+
+async function loadList(showSkeleton){
+  if(showSkeleton){
+    $('listLoading').classList.remove('hidden');
+    $('rows').innerHTML = '';
+    $('listEmpty').classList.add('hidden');
+  }
+  try{
+    const data = await api('/api/admin/licenses');
+    licenses = Array.isArray(data.licenses) ? data.licenses : [];
+    renderStats();
+    renderTable();
+    return data;
+  }finally{
+    $('listLoading').classList.add('hidden');
+  }
+}
+
+/* ---------- Modal (confirm / extend) ---------- */
+function openModal(opts){
+  $('modalTitle').textContent = opts.title;
+  $('modalText').textContent = opts.text;
+  $('extendPlans').classList.toggle('hidden', !opts.extend);
+  const ok = $('modalOk');
+  ok.textContent = opts.okLabel || 'Pakka, kar do';
+  ok.className = 'btn ' + (opts.danger ? 'btn-danger' : 'btn-primary');
+  $('modalBack').classList.add('open');
+  ok.focus();
+  return new Promise(resolve => { modalResolve = resolve; });
+}
+function closeModal(result){
+  $('modalBack').classList.remove('open');
+  if(modalResolve){ modalResolve(result); modalResolve = null; }
+}
+$('modalCancel').onclick = () => closeModal(false);
+$('modalOk').onclick = () => closeModal(true);
+$('modalBack').addEventListener('click', e => {
+  if(e.target === $('modalBack')) closeModal(false);
+});
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && $('modalBack').classList.contains('open')) closeModal(false);
+});
+$('extendPlans').addEventListener('click', e => {
+  const btn = e.target.closest('[data-extend]');
+  if(!btn) return;
+  extendPlan = btn.dataset.extend;
+  document.querySelectorAll('[data-extend]').forEach(b =>
+    b.setAttribute('aria-checked', b === btn ? 'true' : 'false'));
+});
+
+/* ---------- Actions ---------- */
+const actionMessages = {
+  revoke:      ['Code revoke kar dein?', 'Ye code foran band ho jayega, customer ki app nahi chalegi.', 'Revoke kar do', true],
+  unrevoke:    ['Code dobara on kar dein?', 'Revoke khatam ho jayegi aur code phir chal sakega.', 'Unrevoke kar do', false],
+  reset_device:['Device reset kar dein?', 'Code is PC se hat jayega, phir kisi aur PC par activate ho sakega.', 'Reset kar do', false],
+  delete:      ['Code delete kar dein?', 'Ye code hamesha ke liye khatam ho jayega, wapas nahi aayega.', 'Delete kar do', true]
 };
-$('password').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
+const actionDone = {
+  revoke:'Code revoke ho gaya.', unrevoke:'Code dobara on ho gaya.',
+  reset_device:'Device reset ho gaya — ab code naye PC par chalega.',
+  delete:'Code delete ho gaya.', extend:'Code extend ho gaya.'
+};
+
+async function doAction(id, action, btn){
+  if(action === 'extend'){
+    extendPlan = '1year';
+    document.querySelectorAll('[data-extend]').forEach(b =>
+      b.setAttribute('aria-checked', b.dataset.extend === '1year' ? 'true' : 'false'));
+    const ok = await openModal({
+      title:'Code extend karo',
+      text:'Kitna time aur add karna hai? Expiry aage barh jayegi.',
+      okLabel:'Extend kar do', extend:true
+    });
+    if(!ok) return;
+  }else{
+    const m = actionMessages[action];
+    const ok = await openModal({title:m[0], text:m[1], okLabel:m[2], danger:m[3]});
+    if(!ok) return;
+  }
+  if(btn) btn.disabled = true;
+  try{
+    const body = {id, action};
+    if(action === 'extend') body.plan = extendPlan;
+    await api('/api/admin/action', body);
+    toast(actionDone[action] || 'Ho gaya.');
+    await loadList(false);
+  }catch(e){
+    toast(e.message, true);
+    if(btn) btn.disabled = false;
+  }
+}
+
+$('rows').addEventListener('click', async e => {
+  const copyBtn = e.target.closest('[data-copy]');
+  if(copyBtn){
+    try{
+      await navigator.clipboard.writeText(copyBtn.dataset.copy);
+      toast('Code copy ho gaya: ' + copyBtn.dataset.copy);
+    }catch(err){ toast('Copy nahi ho saka, code select karke copy karo.', true); }
+    return;
+  }
+  const btn = e.target.closest('[data-act]');
+  if(btn) doAction(btn.dataset.id, btn.dataset.act, btn);
+});
+
+/* ---------- Login / logout ---------- */
+function setLoading(btn, loading, label){
+  btn.disabled = loading;
+  btn.innerHTML = loading
+    ? '<span class="spinner' + (btn.classList.contains('btn-primary') ? '' : ' light') +
+      '"></span> ' + label
+    : label;
+}
+
+$('togglePw').onclick = () => {
+  const inp = $('password');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  $('togglePw').textContent = show ? 'Hide' : 'Show';
+  inp.focus();
+};
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const errBox = $('loginError');
+  errBox.style.display = 'none';
+  adminPassword = $('password').value;
+  if(!adminPassword){
+    errBox.textContent = 'Password daalo, phir Login dabao.';
+    errBox.style.display = 'block';
+    return;
+  }
+  setLoading($('loginBtn'), true, 'Login ho raha hai…');
+  try{
+    await loadList(true);
+    sessionStorage.setItem('vd_admin_pw', adminPassword);
+    showDashboard();
+    toast('Login ho gaya. Welcome!');
+    restoreLastCode();
+  }catch(err){
+    adminPassword = '';
+    sessionStorage.removeItem('vd_admin_pw');
+    errBox.textContent = err.message;
+    errBox.style.display = 'block';
+  }finally{
+    setLoading($('loginBtn'), false, 'Login');
+  }
+});
+
+$('logoutBtn').onclick = () => {
+  adminPassword = '';
+  licenses = [];
+  sessionStorage.removeItem('vd_admin_pw');
+  $('password').value = '';
+  showLogin();
+  toast('Logout ho gaya.');
+};
+
+$('refreshBtn').onclick = async () => {
+  setLoading($('refreshBtn'), true, 'Refresh…');
+  try{
+    await loadList(false);
+    pingServer();
+    toast('List refresh ho gayi.');
+  }catch(e){ toast(e.message, true); }
+  finally{ setLoading($('refreshBtn'), false, '⟳ Refresh'); }
+};
+
+/* ---------- Generate ---------- */
+$('planGroup').addEventListener('click', e => {
+  const btn = e.target.closest('[data-plan]');
+  if(!btn) return;
+  selectedPlan = btn.dataset.plan;
+  document.querySelectorAll('[data-plan]').forEach(b =>
+    b.setAttribute('aria-checked', b === btn ? 'true' : 'false'));
+});
+
+function restoreLastCode(){
+  try{
+    const last = localStorage.getItem('vd_last_code');
+    if(last && !$('codeText').textContent){
+      $('codeText').textContent = last;
+      $('newCode').style.display = 'block';
+    }
+  }catch(e){}
+}
 
 $('createBtn').onclick = async () => {
-  try {
-    const data = await api('/api/admin/create', {plan: $('plan').value, note: $('note').value});
+  setLoading($('createBtn'), true, 'Code ban raha hai…');
+  try{
+    const data = await api('/api/admin/create',
+      {plan: selectedPlan, note: $('note').value.trim()});
     $('codeText').textContent = data.code;
-    $('newCode').style.display = '';
-    try { localStorage.setItem('vd_last_code', data.code); } catch(e) {}
-    try { await navigator.clipboard.writeText(data.code); } catch(e) {}
-    $('newCode').scrollIntoView({behavior:'smooth', block:'center'});
+    $('newCode').style.display = 'block';
+    try{ localStorage.setItem('vd_last_code', data.code); }catch(e){}
+    try{ await navigator.clipboard.writeText(data.code); }catch(e){}
     $('note').value = '';
-    await loadList();
-  } catch(e){ alert(e.message); }
+    toast('Naya ' + planLabel(selectedPlan) + ' code ban gaya aur copy ho gaya.');
+    $('newCode').scrollIntoView({behavior:'smooth', block:'center'});
+    await loadList(false);
+  }catch(e){
+    toast(e.message, true);
+  }finally{
+    setLoading($('createBtn'), false, 'Generate code');
+  }
 };
-$('changePwBtn').onclick = async () => {
+
+$('copyBtn').onclick = async () => {
+  const code = $('codeText').textContent;
+  if(!code) return;
+  try{
+    await navigator.clipboard.writeText(code);
+    $('copyBtn').textContent = '✓ Copied';
+    toast('Code copy ho gaya.');
+    setTimeout(() => { $('copyBtn').textContent = 'Copy code'; }, 2000);
+  }catch(e){ toast('Copy nahi ho saka, code select karke copy karo.', true); }
+};
+
+/* ---------- Search / filter ---------- */
+$('search').addEventListener('input', renderTable);
+$('statusFilter').addEventListener('change', renderTable);
+
+/* ---------- Change password ---------- */
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('pwMsg');
   const a = $('newPassword').value, b = $('newPassword2').value;
-  if (a.length < 6) { $('pwMsg').textContent = 'Password kam az kam 6 characters ka ho.'; return; }
-  if (a !== b) { $('pwMsg').textContent = 'Dono password match nahi kar rahe.'; return; }
-  try {
+  msg.className = 'feedback err';
+  if(a.length < 6){ msg.textContent = 'Password kam az kam 6 characters ka ho.'; return; }
+  if(a !== b){ msg.textContent = 'Dono password match nahi kar rahe, dobara check karo.'; return; }
+  setLoading($('changePwBtn'), true, 'Change ho raha hai…');
+  try{
     await api('/api/admin/change-password', {new_password: a});
     adminPassword = a;
     sessionStorage.setItem('vd_admin_pw', a);
     $('newPassword').value = ''; $('newPassword2').value = '';
-    $('pwMsg').textContent = 'Password change ho gaya hai. Agli dafa naya password use karna.';
-  } catch(e){ $('pwMsg').textContent = e.message; }
-};
-$('copyBtn').onclick = () => navigator.clipboard.writeText($('codeText').textContent);
-$('refreshBtn').onclick = () => loadList().catch(e => alert(e.message));
+    msg.className = 'feedback ok';
+    msg.textContent = '✓ Password change ho gaya hai. Agli dafa naya password use karna.';
+    toast('Admin password change ho gaya.');
+  }catch(err){
+    msg.textContent = err.message;
+  }finally{
+    setLoading($('changePwBtn'), false, 'Change password');
+  }
+});
 
-if (adminPassword) loadList().catch(() => {});
+/* ---------- Auto-login ---------- */
+if(adminPassword){
+  $('password').value = adminPassword;
+  loadList(true).then(() => {
+    showDashboard();
+    restoreLastCode();
+  }).catch(() => {
+    adminPassword = '';
+    sessionStorage.removeItem('vd_admin_pw');
+    showLogin();
+  });
+}
 </script>
 </body>
 </html>
